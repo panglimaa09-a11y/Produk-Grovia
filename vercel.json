@@ -1,1 +1,16 @@
-{"rewrites":[{"source":"/admin","destination":"/admin/index.html"},{"source":"/admin/","destination":"/admin/index.html"},{"source":"/user","destination":"/user/index.html"},{"source":"/user/","destination":"/user/index.html"}],"headers":[{"source":"/.env*","headers":[{"key":"X-Robots-Tag","value":"noindex"}]}]}
+{
+  "rewrites": [
+    { "source": "/admin", "destination": "/admin/index.html" },
+    { "source": "/admin/", "destination": "/admin/index.html" },
+    { "source": "/user", "destination": "/user/index.html" },
+    { "source": "/user/", "destination": "/user/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" }
+      ]
+    }
+  ]
+}
