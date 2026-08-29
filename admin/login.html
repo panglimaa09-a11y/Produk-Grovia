@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GROVIA Admin — Secure Login</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Inter,system-ui,-apple-system,sans-serif}body{background:radial-gradient(circle at 20% 20%,#173d70 0,#081b36 35%,#030a16 100%);color:#fff;overflow:hidden}.wrap{min-height:100vh;display:grid;grid-template-columns:1.15fr .85fr;align-items:center;gap:40px;padding:6vw}.hero{max-width:650px}.logo{width:78px;height:78px;border-radius:22px;display:grid;place-items:center;background:linear-gradient(145deg,#fff,#bcd8ff);color:#0a2850;font-weight:1000;font-size:38px;box-shadow:0 20px 70px #0008;margin-bottom:28px}.eyebrow{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#9fc4ee;font-weight:800}.hero h1{font-size:clamp(42px,6vw,78px);line-height:.95;margin:14px 0}.hero p{color:#b8c9dc;max-width:560px;font-size:16px;line-height:1.7}.panel{background:#ffffff12;border:1px solid #ffffff22;border-radius:28px;padding:32px;backdrop-filter:blur(22px);box-shadow:0 30px 100px #0007}.panel h2{margin:0 0 8px}.muted{color:#9eb0c5;font-size:13px}.field{margin-top:20px}.field label{display:block;font-size:12px;color:#b8c9dc;margin-bottom:8px}.field input{width:100%;padding:14px 15px;border:1px solid #ffffff22;border-radius:13px;background:#08182d;color:#fff;outline:0}.field input:focus{border-color:#76b6ff;box-shadow:0 0 0 3px #4b9cff22}.btn{width:100%;margin-top:22px;padding:14px;border:0;border-radius:13px;background:linear-gradient(135deg,#fff,#b8d7ff);color:#09254a;font-weight:900;cursor:pointer}.btn:disabled{opacity:.55;cursor:wait}.status{min-height:20px;margin-top:14px;font-size:12px;color:#ffb4b4}.security{margin-top:22px;padding-top:18px;border-top:1px solid #ffffff18;font-size:11px;color:#8298b0}@media(max-width:850px){body{overflow:auto}.wrap{grid-template-columns:1fr;padding:28px}.hero{display:none}.panel{max-width:520px;margin:auto;width:100%}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<section class="hero"><div class="logo">G</div><div class="eyebrow">GROVIA ADMIN V5</div><h1>Control the<br>GROVIA ecosystem.</h1><p>Panel operasional untuk mengelola pengguna, workspace, subscription, pembayaran, publishing, integrasi sosial, AI credits, analytics, audit, dan kesehatan sistem secara terpusat.</p></section>
+<section class="panel"><h2>Admin Sign In</h2><div class="muted">Gunakan akun administrator GROVIA.</div><form id="loginForm"><div class="field"><label for="email">EMAIL</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label for="password">PASSWORD</label><input id="password" type="password" autocomplete="current-password" required></div><button class="btn" id="submitBtn" type="submit">Masuk ke Admin V5</button><div class="status" id="status"></div></form><div class="security">Protected by Supabase Auth · Admin access only</div></section>
+</main>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase.js';
+const supabase=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const form=document.getElementById('loginForm'),status=document.getElementById('status'),button=document.getElementById('submitBtn');
+async function requireAdmin(){const {data:{session}}=await supabase.auth.getSession();if(!session)return;const {data:profile}=await supabase.from('profiles').select('role,is_active').eq('id',session.user.id).maybeSingle();if(profile?.is_active&&['admin','super_admin'].includes(profile.role)){location.replace('./');}else{await supabase.auth.signOut();status.textContent='Akun tidak memiliki akses Admin V5.';}}
+requireAdmin();
+form.addEventListener('submit',async e=>{e.preventDefault();status.textContent='';button.disabled=true;button.textContent='Memverifikasi...';const email=document.getElementById('email').value.trim(),password=document.getElementById('password').value;const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error){status.textContent='Login gagal. Periksa email dan password.';button.disabled=false;button.textContent='Masuk ke Admin V5';return;}const {data:profile,error:profileError}=await supabase.from('profiles').select('role,is_active').eq('id',data.user.id).maybeSingle();if(profileError||!profile?.is_active||!['admin','super_admin'].includes(profile.role)){await supabase.auth.signOut();status.textContent='Akses ditolak. Akun bukan administrator aktif.';button.disabled=false;button.textContent='Masuk ke Admin V5';return;}location.replace('./');});
+</script>
+</body>
+</html>
