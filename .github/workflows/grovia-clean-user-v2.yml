@@ -1,0 +1,62 @@
+name: GROVIA one-time User V2 cleanup
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  clean:
+    if: ${{ !contains(github.event.head_commit.message, '[grovia-clean]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clean User V2 production file
+        shell: python
+        run: |
+          from pathlib import Path
+          import re
+          p = Path('user/index.html')
+          s = p.read_text(encoding='utf-8')
+          # Remove any embedded admin application block if present.
+          m = re.search(r'<div id="adminApp"\b', s)
+          if m:
+              start = m.start()
+              depth = 0
+              i = start
+              while True:
+                  a = s.find('<div', i)
+                  b = s.find('</div>', i)
+                  if b == -1: break
+                  if a != -1 and a < b:
+                      depth += 1; i = a + 4
+                  else:
+                      depth -= 1; i = b + 6
+                      if depth <= 0:
+                          s = s[:start] + s[i:]
+                          break
+          # Remove embedded admin-only styles.
+          s = re.sub(r'\.admin-app\{.*?\.modal-bg\{', '.modal-bg{', s, flags=re.S)
+          s = s.replace('.two,.two.admin-layout,.growth,.billing,.ai-layout{grid-template-columns:1fr}', '.two,.growth,.billing,.ai-layout{grid-template-columns:1fr}')
+          # Remove any User-side admin switch button/function from older variants.
+          s = re.sub(r'\s*<button[^>]*class="admin-switch".*?</button>', '', s, flags=re.S)
+          s = re.sub(r'\n?function switchAdmin\(\)\{.*?\}\n?', '\n', s, flags=re.S)
+          # Remove obvious static demo wording; keep empty/real-data states.
+          replacements = {
+            'Demo mode · AI provider belum terhubung':'Memerlukan production AI API endpoint.',
+            'AI generation requires production API endpoint':'Memerlukan production AI API endpoint.',
+            'Checkout demo — payment gateway belum aktif':'Payment gateway production belum dikonfigurasi.',
+            'Billing portal demo':'Billing portal production belum dikonfigurasi.'
+          }
+          for a,b in replacements.items(): s=s.replace(a,b)
+          p.write_text(s, encoding='utf-8')
+      - name: Remove temporary files
+        run: |
+          rm -f user/index.html.cleaned user/index.html.cleaned-check user/index.html.stage
+      - name: Commit cleaned User V2
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add user/index.html user/index.html.cleaned user/index.html.cleaned-check user/index.html.stage .github/workflows/grovia-clean-user-v2.yml
+          git rm -f .github/workflows/grovia-clean-user-v2.yml || true
+          git commit -m "chore(user-v2): clean admin and demo remnants [grovia-clean]" || exit 0
+          git push
